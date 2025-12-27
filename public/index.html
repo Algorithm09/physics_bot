@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HelpGenie Physics Tutor Bot</title>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #e3f2fd;
+      margin: 0;
+      height: 100dvh; /* mobile-safe viewport */
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-box {
+      width: 100%;
+      max-width: 500px;
+      height: 100%;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Desktop card style */
+    @media (min-width: 768px) {
+      .chat-box {
+        height: 650px;
+        border-radius: 20px;
+        box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+      }
+    }
+
+    .header {
+      background: #42a5f5;
+      color: white;
+      padding: 18px;
+      font-size: 20px;
+      font-weight: bold;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .header::before {
+      content: "🩺";
+      font-size: 24px;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f0f8ff;
+    }
+
+    .user, .bot {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      line-height: 1.5;
+      font-size: 15px;
+      word-wrap: break-word;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #42a5f5;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #d0f0fd;
+      color: #333;
+      border-bottom-left-radius: 4px;
+      position: relative;
+    }
+
+    .bot::before {
+      content: "📚"; /* changed from 💊 to book emoji */
+      position: absolute;
+      left: -22px;
+      top: 6px;
+      font-size: 18px;
+    }
+
+    .input-area {
+      display: flex;
+      border-top: 1px solid #cce4f6;
+      background: #f8fcff;
+      padding-bottom: env(safe-area-inset-bottom); /* iPhone notch */
+      flex-shrink: 0;
+    }
+
+    input {
+      flex: 1;
+      border: none;
+      padding: 16px;
+      outline: none;
+      font-size: 16px; /* prevents iOS zoom */
+    }
+
+    button {
+      background: #42a5f5;
+      color: white;
+      border: none;
+      padding: 0 25px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1e88e5;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="chat-box">
+    <div class="header">Physics Tutor Bot</div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="input-area">
+      <input
+        id="userInput"
+        type="text"
+        placeholder="What will you like to learn..."
+      />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = "/chat";
+    const input = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const messages = document.getElementById("messages");
+
+    let sessionId = sessionStorage.getItem("sessionId");
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      sessionStorage.setItem("sessionId", sessionId);
+    }
+
+    // Welcome message (ChatGPT-style)
+    function showWelcomeMessage() {
+      const welcome = document.createElement("div");
+      welcome.className = "bot";
+      welcome.textContent =
+        "Hello 👋 I’m your Physics Tutor, what will you like to learn today?";
+      messages.appendChild(welcome);
+      input.focus();
+    }
+
+    window.onload = showWelcomeMessage;
+
+    input.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    sendBtn.addEventListener("click", sendMessage);
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendMessage(text, "user");
+      input.value = "";
+      scrollBottom();
+
+      const botMsg = document.createElement("div");
+      botMsg.className = "bot";
+      botMsg.textContent = "Typing...";
+      messages.appendChild(botMsg);
+      scrollBottom();
+
+      try {
+        const response = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId, query: text }),
+        });
+
+        const data = await response.json();
+        botMsg.textContent = data.answer || "No response available.";
+      } catch {
+        botMsg.textContent = "⚠️ Unable to connect to the server.";
+      }
+
+      scrollBottom();
+    }
+
+    function appendMessage(text, role) {
+      const div = document.createElement("div");
+      div.className = role;
+      div.textContent = text;
+      messages.appendChild(div);
+    }
+
+    function scrollBottom() {
+      messages.scrollTop = messages.scrollHeight;
+    }
+  </script>
+</body>
+</html>
